@@ -1,0 +1,129 @@
+<title>Seyf login</title>
+<meta name="claude:search" content="Animated bank vault login page demo. Type an eight digit code; the vault wheel spins, the black page turns red if wrong, or green and the door splits open if right. PIN, OTP, safe lock.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* single dark look, one centred card; page colour shows the state */
+:root{color-scheme:dark;--bg:#000;--card:#0d0e11;--ink:#fff;--mute:#a7adba;--c:#5b6375;--glow:#8b96ad}
+body.bad{--bg:#6e0a1f;--card:#24060d}
+body.ok{--bg:#0b5c2a;--card:#06200f}
+body{margin:0;background:var(--bg);transition:background-color .5s;color:var(--ink);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;min-height:100vh;display:grid;place-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{box-sizing:border-box;width:100%;max-width:420px;margin-block:16px;padding:28px 14px 24px;background:var(--card);border:1px solid #ffffff1f;border-radius:34px;transition:background-color .5s;text-align:center}
+body.bad{--c:#ff5c80;--glow:#ff2d60}
+body.ok{--c:#3ddc74;--glow:#3dff85}
+h1{margin:0 0 6px;font-size:30px;letter-spacing:-.02em}
+.bad h1{color:var(--c)}
+p{margin:0;color:var(--mute);min-height:1.4em}
+.bad p{color:var(--c)}
+.code{position:relative;margin:22px 0;padding:12px}
+.cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.cells b{height:54px;display:grid;place-items:center;border:1.5px solid var(--c);border-radius:10px;background:#16181d;font-size:23px;box-shadow:0 0 12px color-mix(in srgb,var(--glow) 35%,transparent);transition:.3s}
+.cells b.now{box-shadow:0 0 0 3px color-mix(in srgb,var(--glow) 55%,transparent)}
+input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;cursor:pointer}
+.code i{position:absolute;width:20px;height:20px;border:3px solid var(--c);pointer-events:none}
+.code i:nth-of-type(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:8px 0 0}
+.code i:nth-of-type(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.code i:nth-of-type(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.code i:nth-of-type(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 8px}
+.scan{position:absolute;left:-6px;right:-6px;top:50%;height:3px;background:var(--glow);box-shadow:0 0 18px 6px var(--glow);opacity:0;pointer-events:none}
+.busy .scan{opacity:.8;animation:scan .7s ease-in-out infinite alternate}
+.bad .scan,.ok .scan{opacity:.45}
+@keyframes scan{from{transform:translateY(-34px)}to{transform:translateY(34px)}}
+.bad .code{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.vault{position:relative;width:100%;aspect-ratio:1;isolation:isolate}
+.vault svg{width:100%;height:100%;display:block;overflow:visible}
+.door{position:absolute;inset:0;transition:transform 1.3s cubic-bezier(.7,0,.2,1),opacity .4s 1s}
+.door.l{clip-path:inset(-10% 50% -10% -10%)}
+.door.r{clip-path:inset(-10% -10% -10% 50%)}
+.open .door{opacity:0;pointer-events:none}
+.open .door.l{transform:translateX(-52%)}
+.open .door.r{transform:translateX(52%)}
+.spin{transform-origin:200px 200px;transition:transform 1.8s cubic-bezier(.65,0,.25,1)}
+.neon{stroke:var(--glow);fill:none;filter:drop-shadow(0 0 5px var(--glow));transition:stroke .3s}
+.panel{position:absolute;inset:14% 8%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px;border-radius:24px;background:radial-gradient(#1d4a2c,#0c2213);border:1.5px solid #2f8a4d;color:#fff;opacity:0;transform:scale(.6);visibility:hidden;transition:.6s}
+.open .panel{opacity:1;transform:none;visibility:visible;transition-delay:.7s}
+.panel strong{font-size:25px}
+.panel span{color:#b8d8c2}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.tiles svg{height:58px;padding:12px 0;box-sizing:border-box;border:1px solid #2f6b42;border-radius:13px;fill:none;stroke:#6cf094;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button{margin-top:14px;font:inherit;font-weight:600;padding:10px 22px;border-radius:99px;border:1px solid #4a5061;background:#16181d;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid #3b6fe0}
+small{display:block;margin-top:10px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+<main id="app">
+  <h1 id="title">Kodni kiriting</h1>
+  <p id="msg" aria-live="polite">8 xonali maxfiy kod</p>
+  <div class="code">
+    <i></i><i></i><i></i><i></i>
+    <div class="cells" id="cells"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <input id="pin" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="8 xonali kod">
+    <div class="scan"></div>
+  </div>
+  <div class="vault">
+    <div class="panel">
+      <strong>Kirish ruxsat etildi</strong><span>Himoyalangan panel</span>
+      <div class="tiles">
+        <svg viewBox="0 0 24 24"><path d="M5 20v-6M10 20V8M15 20v-9M20 20V4"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/></svg>
+      </div>
+    </div>
+    <div class="door l"><svg viewBox="0 0 400 400" aria-hidden="true"></svg></div>
+    <div class="door r"><svg viewBox="0 0 400 400" aria-hidden="true"></svg></div>
+  </div>
+  <button id="reset" type="button">Qaytadan</button>
+  <small>Demo kod: 66256646</small>
+</main>
+<script>
+const CODE='66256646';
+const $=id=>document.getElementById(id);
+const app=document.body,pin=$('pin'),cells=[...$('cells').children];
+const ring=(n,f)=>Array.from({length:n},(_,i)=>f(i*360/n,i)).join('');
+const at=(a,s)=>`<g transform="rotate(${a} 200 200)">${s}</g>`;
+const circ=(r,fill,x='')=>`<circle cx="200" cy="200" r="${r}" fill="${fill}" ${x}/>`;
+const art=`<defs>
+<linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6a6f79"/><stop offset=".5" stop-color="#33363d"/><stop offset="1" stop-color="#17191e"/></linearGradient>
+<radialGradient id="k" cx=".35" cy=".3"><stop stop-color="#fff"/><stop offset=".5" stop-color="#a9adb5"/><stop offset="1" stop-color="#3d4047"/></radialGradient>
+<linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#555961"/><stop offset=".45" stop-color="#e8eaee"/><stop offset="1" stop-color="#676b73"/></linearGradient></defs>
+${ring(8,a=>at(a,'<rect x="176" y="2" width="48" height="30" rx="6" fill="#2b2e35" stroke="#0e0f12" stroke-width="2"/><circle cx="187" cy="12" r="3" fill="#999"/><circle cx="213" cy="12" r="3" fill="#999"/>'))}
+${circ(184,'url(#m)','stroke="#0e0f12" stroke-width="3" style="filter:drop-shadow(0 10px 14px #0007)"')}
+${ring(20,a=>at(a+9,'<circle cx="200" cy="26" r="3" fill="#a5a9b2"/>'))}
+${circ(166,'#1b1d22')}${circ(161,'none','class="neon" stroke-width="3"')}${circ(150,'url(#m)')}
+<g class="neon" stroke-width="9" stroke-linecap="round">${ring(6,a=>at(a,'<path d="M141 75A138 138 0 0 1 259 75"/>'))}</g>
+${ring(8,a=>at(a+22.500,'<rect x="192" y="24" width="16" height="30" rx="3" fill="url(#r)"/>'))}
+<g class="spin dial">${circ(127,'#23252b','stroke="#80858f" stroke-width="2"')}
+${ring(60,a=>at(a,'<path d="M200 76v6" stroke="#777c86"/>'))}
+${ring(10,(a,i)=>at(a,`<text x="200" y="99" fill="#fff" font-size="14" text-anchor="middle">${i}</text>`))}</g>
+${circ(96,'#3a3d44','stroke="#15161a" stroke-width="4"')}
+<g class="spin wheel">${ring(6,a=>at(a+30,'<rect x="193" y="128" width="14" height="50" fill="url(#r)"/><circle cx="200" cy="127" r="13" fill="url(#k)"/>'))}
+${circ(44,'url(#m)','stroke="#111" stroke-width="3"')}${ring(8,a=>at(a,'<circle cx="200" cy="163" r="2.500" fill="#bbb"/>'))}</g>
+${circ(29,'#15171b')}${circ(29,'none','class="neon" stroke-width="3"')}
+<g class="neon" stroke-width="4" stroke-linejoin="round"><rect x="188" y="197" width="24" height="18" rx="3"/><path d="M192 197v-7a8 8 0 0 1 16 0v7"/></g>`;
+document.querySelectorAll('.door svg').forEach(s=>s.innerHTML=art);
+
+let tries=3,turn=0,timers=[];
+const later=(f,t)=>timers.push(setTimeout(f,t));
+const say=(t,m)=>{$('title').textContent=t;$('msg').textContent=m};
+function paint(){const v=pin.value;cells.forEach((c,i)=>{c.textContent=v[i]||'';c.classList.toggle('now',document.activeElement===pin&&i===v.length)})}
+function rotate(d){turn+=d;document.querySelectorAll('.dial').forEach(e=>e.style.transform=`rotate(${-turn*1.4}deg)`);document.querySelectorAll('.wheel').forEach(e=>e.style.transform=`rotate(${turn}deg)`)}
+pin.oninput=()=>{
+  if(app.classList.contains('bad')){app.classList.remove('bad');say('Kodni kiriting',`${tries} ta urinish qoldi`)}
+  pin.value=pin.value.replace(/\D/g,'').slice(0,8);paint();
+  if(pin.value.length===8)check();
+};
+pin.onfocus=pin.onblur=paint;
+function check(){
+  const ok=pin.value===CODE;
+  pin.disabled=true;pin.blur();app.classList.add('busy');say('Tekshirilmoqda','Seyf qulfi aylanyapti');rotate(360);
+  later(()=>{
+    app.classList.remove('busy');
+    if(ok){app.classList.add('ok');say('Seyf ochildi','Bu qurilma endi ishonchli.');rotate(120);later(()=>app.classList.add('open'),1500);return}
+    tries--;app.classList.add('bad');rotate(-45);
+    say('Kirish rad etildi',tries?`${pin.value} mos kelmadi · ${tries} ta urinish qoldi`:'Urinishlar tugadi. "Qaytadan" tugmasini bosing.');
+    later(()=>{if(tries){pin.value='';pin.disabled=false;paint()}},1400);
+  },1800);
+}
+$('reset').onclick=()=>{timers.forEach(clearTimeout);timers=[];tries=3;pin.value='';pin.disabled=false;app.className='';say('Kodni kiriting','8 xonali maxfiy kod');paint()};
+</script>
