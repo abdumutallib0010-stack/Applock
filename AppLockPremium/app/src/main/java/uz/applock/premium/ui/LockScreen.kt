@@ -113,13 +113,13 @@ fun LockScreen(
     ) {
         Column(
             Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .then(if (state.method == SecretType.PATTERN) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(12.dp)
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .background(colors.card, RoundedCornerShape(34.dp))
                 .border(1.dp, colors.ink.copy(alpha = .12f), RoundedCornerShape(34.dp))
-                .padding(horizontal = 14.dp, vertical = 22.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Seyf Login", color = colors.mute, fontSize = 13.sp, letterSpacing = 2.sp)
@@ -137,7 +137,7 @@ fun LockScreen(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 18.dp)
+                    .padding(vertical = 10.dp)
                     .graphicsLayer { translationX = shake.value * density }
                     .corners(colors.line)
                     .padding(12.dp)
@@ -153,11 +153,11 @@ fun LockScreen(
             if (state.method != SecretType.PATTERN) {
                 VaultDoor(
                     turn = state.turn, glow = colors.glow, open = state.phase == Phase.SUCCESS,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.weight(1f, fill = false),
                 ) { GrantedPanel() }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 OutlinedButton(onClick = onReset) { Text("Qaytadan", color = colors.ink) }
                 if (onBiometric != null) {
                     OutlinedButton(onClick = onBiometric) { Text("Biometriya", color = colors.ink) }
